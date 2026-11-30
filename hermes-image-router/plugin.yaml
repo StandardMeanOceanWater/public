@@ -1,0 +1,46 @@
+manifest_version: 2
+name: image-router
+version: "2.0.0"
+kind: backend
+description: "Modality- and CJK-text-aware image generation router with keyless Pollinations fallback, paid-API guard, and tiered circuit breaker."
+author: "Jin Lin (StandardMeanOceanWater)"
+license: MIT
+requires_hermes: ">=0.22.0"
+tags:
+  - image-gen
+  - router
+  - cjk
+  - pollinations
+  - circuit-breaker
+requires_env: []
+optional_env:
+  - GEMINI_IMAGE_API_KEY
+  - OPENROUTER_API_KEY
+  - OPENAI_API_KEY
+  - FAL_KEY
+  - GEMINI_API_KEY
+  - GOOGLE_API_KEY
+  - POLLINATIONS_API_KEY
+provides_tools: []
+provides_hooks: []
+config_schema:
+  cost_mode:
+    type: str
+    default: "free_first"
+    description: "Routing priority for general text-to-image: 'free_first' or 'quality_first'."
+  allow_paid_api:
+    type: bool
+    default: false
+    description: "Whether paid API backends (OpenRouter, OpenAI, Fal, paid Gemini) may be used."
+  cjk_text_routing:
+    type: bool
+    default: true
+    description: "Route CJK prompts with explicit text-rendering intent to text-capable backends first."
+  auth_cooldown_hours:
+    type: float
+    default: 6.0
+    description: "Tier 1 circuit-breaker cooldown in hours for auth/quota failures (clamped to [0.1, 168.0])."
+  rate_limit_cooldown_seconds:
+    type: int
+    default: 300
+    description: "Tier 2 circuit-breaker cooldown in seconds for rate-limit errors (clamped to [5, 86400])."
