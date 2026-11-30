@@ -1,0 +1,50 @@
+manifest_version: 2
+name: fact-gate
+version: "2.0.0"
+kind: standalone
+description: "Deterministic controlled-language and provenance gate for Hermes fact_store writes."
+author: "Jin Lin (StandardMeanOceanWater)"
+license: MIT
+requires_hermes: ">=0.22.0"
+tags:
+  - memory
+  - fact_store
+  - gate
+  - controlled-language
+provides_tools: []
+provides_hooks:
+  - pre_tool_call
+config_schema:
+  enforce:
+    type: bool
+    default: true
+    description: "Block fact_store writes that return REJECT. Set false for observe-only mode."
+  preset:
+    type: str
+    default: "standard"
+    description: "Rule preset: standard or strict."
+  inject_prompt_hint:
+    type: bool
+    default: true
+    description: "Inject a short controlled-language reminder into the system prompt."
+  max_cjk:
+    type: int
+    description: "Override maximum CJK character count per record body."
+  max_words:
+    type: int
+    description: "Override maximum English word count per record body."
+  require_origin:
+    type: str
+    description: "Override origin requirement policy: reject, warn, or off."
+  cjk_body_policy:
+    type: str
+    description: "Override CJK body policy: allow or warn."
+  body_language:
+    type: str
+    description: "Override body language policy: any or en."
+  enforce_pointer_format:
+    type: bool
+    description: "Override pointer-format enforcement (true or false)."
+  over_length_hint:
+    type: str
+    description: "Override action hint for over-length rejections: self_fix or ask_owner."
