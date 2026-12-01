@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "files": {
+    "SKILL.md": "53110fc849acb6df21739a2c588e8bd97405b9afebce99f00b9182c17b0f1a5f",
+    "autorun.py": "783a69333839e688a861fc589dd1313ed3e9083974f431816e5cb5910fd02524",
+    "templates/relay_baton.md": "b56cb9782305efc302c9bd03e78f5424283becd6c6c1b6d2804f1d348c9353ab",
+    "test_autorun.py": "1290368c247adc30a9f7b45129d9f43f36683df78d71472d0b0546a9ad6f298d",
+    "test_relay_control.py": "bf6ee5506cc7dd4a229ea9cb9bd768b33b7f6070ed9015e9b47724f3536eccae",
+    "install.py": "249d7eb5c179779ec1eb561a80d2343be70ff08bb66715f20b8fbe6bd538732b",
+    "README.md": "46abe8fc07816b5c2c6923ae71b1676a0a7c153cf45772b794c802fb6be373d8",
+    "VERSION": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+  }
+}

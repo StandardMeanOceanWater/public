@@ -1,0 +1,22 @@
+# project state: never part of the skill package
+/AGENT.md
+/AGENT.MD
+/STATUS.md
+/STATUS.MD
+/relay_baton.md
+/WORKPLAN.md
+/WORKPLAN.MD
+/BLOCKING_AUDIT.md
+/_out/
+/receipts/
+/integration/
+
+# run records and caches
+*.jsonl
+*.jsonl.state.json
+*.jsonl.command.json
+*.jsonl.stop
+*.stdout.txt
+__pycache__/
+*.pyc
+*.tmp

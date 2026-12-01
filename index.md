@@ -14,6 +14,14 @@ layout: default
 
 ---
 
+# Hermes 工具與技能
+- [autorun](https://github.com/StandardMeanOceanWater/public/tree/main/hermes/autorun) — 單一控制器分段自動接力與 200K 上下文換棒技能（v1.0.0）。
+- [hermes-fact-gate](https://github.com/StandardMeanOceanWater/public/tree/main/hermes/hermes-fact-gate) — `fact_store` 寫入之受控語言與來源確定性閘門。
+- [hermes-image-router](https://github.com/StandardMeanOceanWater/public/tree/main/hermes/hermes-image-router) — 多模態與中日韓文字感知之生圖路由外掛。
+- [hermes-windows-ops-kit](https://github.com/StandardMeanOceanWater/public/tree/main/hermes/hermes-windows-ops-kit) — Windows 環境診斷、鎖定排查與發布前殘留掃描工具組。
+
+---
+
 # 科學期刊報
 Science and Nature 當期研究文章週報
 
