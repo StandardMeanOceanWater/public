@@ -54,6 +54,7 @@ Science and Nature 當期研究文章週報
 - [2026-06-11](journal/weekly/weekly_journal_2026-06-11.html)
 - [2026-06-08](journal/weekly/weekly_journal_2026-06-08.html)
 
+   每週四更新，由 HERMES 自動生成， JIN 維護。
 ---
 
 # 地球科學日報
@@ -72,6 +73,6 @@ Science and Nature 當期研究文章週報
 - [2026-10-31](journal/earthscience_daily/20261031_geoscience_daily.html)
 - [2026-10-30](journal/earthscience_daily/20261030_geo_atmo.html)
 
+   每日更新，由 HERMES 自動生成， JIN 維護。
 ---
-
-每週四更新，由 HERMES 自動生成， JIN 維護。
+以上，MIT授權。
