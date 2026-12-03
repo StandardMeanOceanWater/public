@@ -1,7 +1,6 @@
 ---
 layout: default
 ---
----
 
 # 化學工具
 - [繁體中文查化學結構式（Chem2D）](tools/Chem2D.html) — 輸入中文名稱，輸出結構式及建議3D結構式網站。
@@ -62,6 +61,18 @@ Science and Nature 當期研究文章週報
 
 ---
 
+- [2026-12-03](journal/earthscience_daily/20261203_geoscience_daily.html)
+- [2026-12-02](journal/earthscience_daily/20261202_geoscience_daily.html)
+- [2026-12-01](journal/earthscience_daily/20261201_geoscience_daily.html)
+- [2026-11-28](journal/earthscience_daily/20261128_geoscience_daily.html)
+- [2026-11-27](journal/earthscience_daily/20261127_geoscience_daily.html)
+- [2026-11-26](journal/earthscience_daily/20261126_geoscience_daily.html)
+- [2026-11-25](journal/earthscience_daily/20261125_geoscience_daily.html)
+- [2026-11-21](journal/earthscience_daily/20261121_geoscience_daily.html)
+- [2026-11-20](journal/earthscience_daily/20261120_geoscience_daily.html)
+- [2026-11-19](journal/earthscience_daily/20261119_geoscience_daily.html)
+- [2026-11-18](journal/earthscience_daily/20261118_geoscience_daily.html)
+- [2026-11-14](journal/earthscience_daily/20261114_geoscience_daily.html)
 - [2026-11-12](journal/earthscience_daily/20261112_geoscience_daily.html)
 - [2026-11-11](journal/earthscience_daily/20261111_geoscience_daily.html)
 - [2026-11-10](journal/earthscience_daily/20261110_geoscience_daily.html)
