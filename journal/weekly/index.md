@@ -1,0 +1,24 @@
+---
+layout: default
+---
+
+# 科學期刊報 — 全部週報
+
+Science and Nature 當期研究文章週報。共 **26** 期（新到舊）。
+
+[← 回首頁](../../)
+
+## 2026 年
+
+<details><summary>2026 年 11 月（4 期）</summary><ul><li><a href="weekly_journal_2026-11-27.html">2026-11-27</a></li><li><a href="weekly_journal_2026-11-20.html">2026-11-20</a></li><li><a href="weekly_journal_2026-11-13.html">2026-11-13</a></li><li><a href="weekly_journal_2026-11-06.html">2026-11-06</a></li></ul></details>
+
+<details><summary>2026 年 10 月（5 期）</summary><ul><li><a href="weekly_journal_2026-10-30.html">2026-10-30</a></li><li><a href="weekly_journal_2026-10-23.html">2026-10-23</a></li><li><a href="weekly_journal_2026-10-16.html">2026-10-16</a></li><li><a href="weekly_journal_2026-10-09.html">2026-10-09</a></li><li><a href="weekly_journal_2026-10-02.html">2026-10-02</a></li></ul></details>
+
+<details><summary>2026 年 9 月（4 期）</summary><ul><li><a href="weekly_journal_2026-09-25.html">2026-09-25</a></li><li><a href="weekly_journal_2026-09-18.html">2026-09-18</a></li><li><a href="weekly_journal_2026-09-11.html">2026-09-11</a></li><li><a href="weekly_journal_2026-09-04.html">2026-09-04</a></li></ul></details>
+
+<details><summary>2026 年 8 月（4 期）</summary><ul><li><a href="weekly_journal_2026-08-28.html">2026-08-28</a></li><li><a href="weekly_journal_2026-08-21.html">2026-08-21</a></li><li><a href="weekly_journal_2026-08-14.html">2026-08-14</a></li><li><a href="weekly_journal_2026-08-07.html">2026-08-07</a></li></ul></details>
+
+<details><summary>2026 年 7 月（5 期）</summary><ul><li><a href="weekly_journal_2026-07-31.html">2026-07-31</a></li><li><a href="weekly_journal_2026-07-24.html">2026-07-24</a></li><li><a href="weekly_journal_2026-07-17.html">2026-07-17</a></li><li><a href="weekly_journal_2026-07-09.html">2026-07-09</a></li><li><a href="weekly_journal_2026-07-04.html">2026-07-04</a></li></ul></details>
+
+<details><summary>2026 年 6 月（4 期）</summary><ul><li><a href="weekly_journal_2026-06-26.html">2026-06-26</a></li><li><a href="weekly_journal_2026-06-18.html">2026-06-18</a></li><li><a href="weekly_journal_2026-06-11.html">2026-06-11</a></li><li><a href="weekly_journal_2026-06-08.html">2026-06-08</a></li></ul></details>
+
