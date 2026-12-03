@@ -26,34 +26,15 @@ Science and Nature 當期研究文章週報
 
 ---
 
+<!-- WEEKLY:BEGIN -->
 - [2026-11-27](journal/weekly/weekly_journal_2026-11-27.html)
 - [2026-11-20](journal/weekly/weekly_journal_2026-11-20.html)
 - [2026-11-13](journal/weekly/weekly_journal_2026-11-13.html)
-- [2026-11-06](journal/weekly/weekly_journal_2026-11-06.html)
-- [2026-10-30](journal/weekly/weekly_journal_2026-10-30.html)
-- [2026-10-23](journal/weekly/weekly_journal_2026-10-23.html)
-- [2026-10-16](journal/weekly/weekly_journal_2026-10-16.html)
-- [2026-10-09](journal/weekly/weekly_journal_2026-10-09.html)
-- [2026-10-02](journal/weekly/weekly_journal_2026-10-02.html)
-- [2026-09-25](journal/weekly/weekly_journal_2026-09-25.html)
-- [2026-09-18](journal/weekly/weekly_journal_2026-09-18.html)
-- [2026-09-11](journal/weekly/weekly_journal_2026-09-11.html)
-- [2026-09-04](journal/weekly/weekly_journal_2026-09-04.html)
-- [2026-08-28](journal/weekly/weekly_journal_2026-08-28.html)
-- [2026-08-21](journal/weekly/weekly_journal_2026-08-21.html)
-- [2026-08-14](journal/weekly/weekly_journal_2026-08-14.html)
-- [2026-08-07](journal/weekly/weekly_journal_2026-08-07.html)
-- [2026-07-31](journal/weekly/weekly_journal_2026-07-31.html)
-- [2026-07-24](journal/weekly/weekly_journal_2026-07-24.html)
-- [2026-07-17](journal/weekly/weekly_journal_2026-07-17.html)
-- [2026-07-09](journal/weekly/weekly_journal_2026-07-09.html)
-- [2026-07-04](journal/weekly/weekly_journal_2026-07-04.html)
-- [2026-06-26](journal/weekly/weekly_journal_2026-06-26.html)
-- [2026-06-18](journal/weekly/weekly_journal_2026-06-18.html)
-- [2026-06-11](journal/weekly/weekly_journal_2026-06-11.html)
-- [2026-06-08](journal/weekly/weekly_journal_2026-06-08.html)
 
-   每週四更新，由 HERMES 自動生成， JIN 維護。
+[全部週報（26 期）→](journal/weekly/)
+<!-- WEEKLY:END -->
+
+每週四更新，由 HERMES 自動生成， JIN 維護。
 ---
 
 # 地球科學日報
@@ -61,29 +42,14 @@ Science and Nature 當期研究文章週報
 
 ---
 
+<!-- DAILY:BEGIN -->
 - [2026-12-03](journal/earthscience_daily/20261203_geoscience_daily.html)
 - [2026-12-02](journal/earthscience_daily/20261202_geoscience_daily.html)
 - [2026-12-01](journal/earthscience_daily/20261201_geoscience_daily.html)
-- [2026-11-28](journal/earthscience_daily/20261128_geoscience_daily.html)
-- [2026-11-27](journal/earthscience_daily/20261127_geoscience_daily.html)
-- [2026-11-26](journal/earthscience_daily/20261126_geoscience_daily.html)
-- [2026-11-25](journal/earthscience_daily/20261125_geoscience_daily.html)
-- [2026-11-21](journal/earthscience_daily/20261121_geoscience_daily.html)
-- [2026-11-20](journal/earthscience_daily/20261120_geoscience_daily.html)
-- [2026-11-19](journal/earthscience_daily/20261119_geoscience_daily.html)
-- [2026-11-18](journal/earthscience_daily/20261118_geoscience_daily.html)
-- [2026-11-14](journal/earthscience_daily/20261114_geoscience_daily.html)
-- [2026-11-12](journal/earthscience_daily/20261112_geoscience_daily.html)
-- [2026-11-11](journal/earthscience_daily/20261111_geoscience_daily.html)
-- [2026-11-10](journal/earthscience_daily/20261110_geoscience_daily.html)
-- [2026-11-07](journal/earthscience_daily/20261107_geoscience_daily.html)
-- [2026-11-06](journal/earthscience_daily/20261106_geoscience_daily.html)
-- [2026-11-05](journal/earthscience_daily/20261105_geoscience_daily.html)
-- [2026-11-04](journal/earthscience_daily/20261104_geoscience_daily.html)
-- [2026-11-03](journal/earthscience_daily/20261103_geoscience_daily.html)
-- [2026-10-31](journal/earthscience_daily/20261031_geoscience_daily.html)
-- [2026-10-30](journal/earthscience_daily/20261030_geo_atmo.html)
 
-   每日更新，由 HERMES 自動生成， JIN 維護。
+[全部日報（22 期）→](journal/earthscience_daily/)
+<!-- DAILY:END -->
+
+每日更新，由 HERMES 自動生成， JIN 維護。
 ---
 以上，MIT授權。
