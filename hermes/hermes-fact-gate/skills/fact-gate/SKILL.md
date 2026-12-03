@@ -10,7 +10,7 @@ Deterministic write gate for Hermes `fact_store` (`add`, `change`, `correct`).
 ## Authoring Rules
 
 - **One sentence per record**: Keep each entry single-sentence and single-line (`<= 1000` chars). Avoid questions (`?`/`？`, `請問`, `嗎`/`呢`), unsupported absolutes (`all`, `always`, `never`, `一律`, `全部`, `必然`, `永不`), unverified hedges/inferences, and unattributed hearsay.
-- **Length**: Under `standard` preset, keep body `<= 75` CJK characters or `<= 50` English words. Under `strict` preset, keep body `<= 50` CJK characters or `<= 30` English words.
+- **Length**: Under `standard` preset, keep body `<= 75` CJK characters or `<= 50` English words. Under `strict` preset, keep body `<= 50` CJK characters or `<= 30` English words. Short CJK parenthetical glosses (`<= 24` chars each, `<= 40` total) on English facts are excluded from `max_words`, whereas non-CJK parenthetical text counts toward `max_words`.
 - **Provenance**: Always include `origin` with a valid value (`"said"`, `"confirmed"`, or `"inferred"`).
 - **Dates & Time**: Use explicit `YYYY-MM-DD` dates (`1900-01-01`..today, `valid_to >= valid_from`). Avoid relative time words such as `today`, `yesterday`, `tomorrow`, or `recently`.
 - **Metadata & Pointers**: Keep `keywords` (`<= 12` non-empty strings `<= 40` chars), `tags` (comma-separated string of `<= 12` items `<= 40` chars), and `See: <path>.md` pointers valid.

@@ -42,30 +42,45 @@ def sh(cmd, timeout=30):
         return "ERR: %s" % e
 
 
+def _default_hermes_home():
+    """Return platform default Hermes home (%LOCALAPPDATA%\\hermes on Windows, ~/.hermes otherwise)."""
+    suffix = os.environ.get("HERMES_DATA_DIR_SUFFIX", "")
+    if sys.platform == "win32":
+        local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
+        base = Path(local_appdata) if local_appdata else Path.home() / "AppData" / "Local"
+        return str(base / ("hermes" + suffix))
+    return str(Path.home() / (".hermes" + suffix))
+
+
 def pick_home(explicit=None):
-    """Resolve Hermes home: --home -> HERMES_HOME -> ~/.hermes."""
-    candidates = []
+    """Resolve Hermes home: --home -> HERMES_HOME -> %LOCALAPPDATA%\\hermes (win32) or ~/.hermes."""
     if explicit:
-        candidates.append(explicit)
-    env_home = os.environ.get("HERMES_HOME", "").strip()
-    if env_home:
-        candidates.append(env_home)
-    candidates.append(str(Path.home() / ".hermes"))
-    for c in candidates:
-        if c and os.path.isdir(c) and (
-            os.path.exists(os.path.join(c, "config.yaml"))
-            or os.path.isdir(os.path.join(c, "hermes-agent"))
-        ):
-            return os.path.abspath(c)
+        target = explicit
+    else:
+        env_home = os.environ.get("HERMES_HOME", "").strip()
+        target = env_home if env_home else _default_hermes_home()
+    if target and os.path.isdir(target) and (
+        os.path.exists(os.path.join(target, "config.yaml"))
+        or os.path.isdir(os.path.join(target, "hermes-agent"))
+    ):
+        return os.path.abspath(target)
     return None
 
 
-def redact_text(text, username, mask=True):
-    """Redact C:\\Users\\<actual_user> when masking is active."""
-    if not mask or not username:
+def redact_text(text, username, mask=True, hostname=None):
+    """Redact C:\\Users\\<actual_user>, standalone username, and hostname when masking is active."""
+    if not mask:
         return text
-    pattern = re.compile(r"(?i)([A-Za-z]:[\\/]+Users[\\/]+)" + re.escape(username) + r"(?=[\\/]|$|\s|['\"`])")
-    return pattern.sub(lambda m: m.group(1).replace("/", "\\").rstrip("\\") + "\\<you>", text)
+    out = text
+    if username:
+        pattern = re.compile(r"(?i)([A-Za-z]:[\\/]+Users[\\/]+)" + re.escape(username) + r"(?=[\\/]|$|\s|['\"`])")
+        out = pattern.sub(lambda m: m.group(1).replace("/", "\\").rstrip("\\") + "\\<you>", out)
+        user_pat = re.compile(r"(?i)(?<![A-Za-z0-9])" + re.escape(username) + r"(?![A-Za-z0-9])")
+        out = user_pat.sub("<you>", out)
+    if hostname and hostname != "?":
+        host_pat = re.compile(r"(?i)(?<![A-Za-z0-9])" + re.escape(hostname) + r"(?![A-Za-z0-9])")
+        out = host_pat.sub("<redacted-host>", out)
+    return out
 
 
 def check_env_lines(env_path):
@@ -102,7 +117,7 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Hermes update failure forensics (read-only)")
-    ap.add_argument("--home", help="Hermes home directory (default: $HERMES_HOME or ~/.hermes)")
+    ap.add_argument("--home", help="Hermes home directory (default: $HERMES_HOME, %%LOCALAPPDATA%%\\hermes on Windows, or ~/.hermes)")
     ap.add_argument("--out", help="Output directory for report (default: system temp / hermes-forensics)")
     ap.add_argument("--stdout", action="store_true", help="Print report to stdout only (do not write file)")
     ap.add_argument("--include-host-info", action="store_true", help="Include unmasked host/user names in report")
@@ -122,7 +137,7 @@ def main(argv=None):
     w("")
     w("- Timestamp: %s" % stamp)
     w("- Host: %s (User: %s)" % (disp_host, disp_user))
-    w("- Hermes home: %s" % (redact_text(home, actual_user, mask) if home else "**not found** (use --home)"))
+    w("- Hermes home: %s" % (redact_text(home, actual_user, mask, actual_host) if home else "**not found** (use --home)"))
     if not home:
         w("\nHermes home not found. Re-run with `--home <path>`.")
         print("\n".join(L))
@@ -141,29 +156,41 @@ def main(argv=None):
         except Exception:
             body = "(unreadable)"
         w("- `%s` **present** (content: %s)" % (
-            redact_text(marker, actual_user, mask),
-            redact_text(body.replace("\n", " / "), actual_user, mask),
+            redact_text(marker, actual_user, mask, actual_host),
+            redact_text(body.replace("\n", " / "), actual_user, mask, actual_host),
         ))
     else:
         w("- marker absent (no update currently marked in progress)")
 
     # --- 2. Processes ---
     w("\n## 2. Running Processes")
-    out = sh(["tasklist", "/FO", "CSV", "/NH"], timeout=90)
-    cnt = Counter()
-    for l in out.splitlines():
-        if l.startswith('"'):
-            cnt[l.split('","')[0].strip('"')] += 1
-    for name, note in [
-        ("Hermes.exe", "Desktop app"),
-        ("hermes.exe", "CLI shim"),
-        ("python.exe", "Backend / agent / kernel"),
-        ("node.exe", "MCP / frontend"),
-    ]:
-        w("- %-12s running: %2d  (%s)" % (name, cnt.get(name, 0), note))
-    w("- Total processes: %d" % sum(cnt.values()))
-    if cnt.get("Hermes.exe", 0) == 0:
-        w("  - Desktop app is not running")
+    try:
+        tl = subprocess.run(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
+        )
+        tl_ok = (tl.returncode == 0)
+        out = tl.stdout if tl_ok else ""
+    except Exception:
+        tl_ok = False
+        out = ""
+    if not tl_ok:
+        w("- Process list unavailable (`tasklist` failed)")
+    else:
+        cnt = Counter()
+        for l in out.splitlines():
+            if l.startswith('"'):
+                cnt[l.split('","')[0].strip('"')] += 1
+        for name, note in [
+            ("Hermes.exe", "Desktop app"),
+            ("hermes.exe", "CLI shim"),
+            ("python.exe", "Backend / agent / kernel"),
+            ("node.exe", "MCP / frontend"),
+        ]:
+            w("- %-12s running: %2d  (%s)" % (name, cnt.get(name, 0), note))
+        w("- Total processes: %d" % sum(cnt.values()))
+        if cnt.get("Hermes.exe", 0) == 0:
+            w("  - Desktop app is not running")
     w("\nCommand lines for Hermes / python / node:")
     ps = (
         "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Hermes|hermes|python|node' } | "
@@ -172,7 +199,7 @@ def main(argv=None):
     out = sh(["powershell", "-NoProfile", "-Command", ps], timeout=60)
     w("```")
     for l in (out.splitlines()[:40] if out else ["(no output)"]):
-        w(redact_text(l, actual_user, mask))
+        w(redact_text(l, actual_user, mask, actual_host))
     w("```")
 
     # --- 3. Git state ---
@@ -185,14 +212,14 @@ def main(argv=None):
             ("branch", ["git", "-C", repo, "branch", "--show-current"]),
             ("working tree (empty=clean)", ["git", "-C", repo, "status", "--porcelain"]),
         ]:
-            w("- %s: `%s`" % (label, redact_text(sh(args)[:400] or "(empty)", actual_user, mask)))
+            w("- %s: `%s`" % (label, redact_text(sh(args) or "(empty)", actual_user, mask, actual_host)[:400]))
         inprog = [
             x for x in ["MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "index.lock"]
             if os.path.exists(os.path.join(repo, ".git", x))
         ]
         w("- in-progress git ops: %s" % (inprog or "none"))
     else:
-        w("- `%s/.git` does not exist" % redact_text(repo, actual_user, mask))
+        w("- `%s/.git` does not exist" % redact_text(repo, actual_user, mask, actual_host))
 
     # --- 4. Update receipts ---
     w("\n## 4. Update Receipts")
@@ -203,12 +230,14 @@ def main(argv=None):
         try:
             with open(f, encoding="utf-8", errors="replace") as fp:
                 d = json.load(fp)
-            w("- `%s` [%s] kind=%s outcome=%s exit=%s finished=%s warnings=%s" % (
+            line = "- `%s` [%s] kind=%s outcome=%s exit=%s finished=%s warnings=%s" % (
                 os.path.basename(f), mt, d.get("kind"), d.get("outcome"),
                 d.get("exit_code"), d.get("finished_at"), d.get("warnings"),
-            ))
+            )
+            w(redact_text(line, actual_user, mask, actual_host))
         except Exception as e:
-            w("- `%s` [%s] (parse error: %s)" % (os.path.basename(f), mt, e))
+            line = "- `%s` [%s] (parse error: %s)" % (os.path.basename(f), mt, e)
+            w(redact_text(line, actual_user, mask, actual_host))
 
     # --- 5. Log tails ---
     for name, n in [("desktop-update-handoff.log", 60), ("update.log", 40), ("desktop.log", 25)]:
@@ -223,7 +252,7 @@ def main(argv=None):
         ))
         w("```")
         for l in tail(p, n):
-            w(redact_text(l[:300], actual_user, mask))
+            w(redact_text(l, actual_user, mask, actual_host)[:300])
         w("```")
 
     # --- 6. .env malformed lines (value-free) ---
@@ -265,7 +294,7 @@ def main(argv=None):
     outfile = outdir / ("hermes_update_forensics_%s.md" % datetime.now().strftime("%Y%m%d_%H%M%S"))
     outfile.write_text(report, encoding="utf-8")
     print(report)
-    print("\nReport saved: %s" % outfile)
+    print("\nReport saved: %s" % redact_text(str(outfile), actual_user, mask, actual_host))
     return 0
 
 

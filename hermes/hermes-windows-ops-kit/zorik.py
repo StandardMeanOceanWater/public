@@ -34,14 +34,24 @@ TokenIntegrityLevel = 25
 RID_NAMES = {0x1000: "LOW", 0x2000: "MEDIUM", 0x3000: "HIGH", 0x4000: "SYSTEM"}
 
 
+def _default_hermes_home():
+    """Return platform default Hermes home (%LOCALAPPDATA%\\hermes on Windows, ~/.hermes otherwise)."""
+    suffix = os.environ.get("HERMES_DATA_DIR_SUFFIX", "")
+    if sys.platform == "win32":
+        local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
+        base = Path(local_appdata) if local_appdata else Path.home() / "AppData" / "Local"
+        return (base / ("hermes" + suffix)).resolve()
+    return (Path.home() / (".hermes" + suffix)).resolve()
+
+
 def resolve_home(explicit=None):
-    """Resolve Hermes home directory: --home -> HERMES_HOME -> ~/.hermes."""
+    """Resolve Hermes home directory: --home -> HERMES_HOME -> %LOCALAPPDATA%\\hermes (win32) or ~/.hermes."""
     if explicit:
         return Path(explicit).expanduser().resolve()
     env_home = os.environ.get("HERMES_HOME", "").strip()
     if env_home:
         return Path(env_home).expanduser().resolve()
-    return (Path.home() / ".hermes").resolve()
+    return _default_hermes_home()
 
 
 def resolve_hermes_exe(home):
@@ -99,13 +109,15 @@ def _ps(cmd_list):
 
 
 def find_gateway_pid():
-    """Find the python.exe PID running `gateway run`, or None."""
+    """Find the python.exe PID running `gateway run`, or None. Raises RuntimeError on query failure."""
     r = _ps([
         "powershell", "-NoProfile", "-Command",
         "Get-CimInstance Win32_Process -Filter \"name='python.exe'\" | "
         "Where-Object { $_.CommandLine -like '*gateway run*' } | "
         "Select-Object -First 1 -ExpandProperty ProcessId",
     ])
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"exit {r.returncode}").strip())
     try:
         return int(r.stdout.strip())
     except ValueError:
@@ -123,10 +135,12 @@ def desktop_symptom(home):
 
 
 def find_gateway_task():
-    """Find the gateway scheduled task name (Hermes_Gateway_*), or None."""
+    """Find the gateway scheduled task name (Hermes_Gateway_*), or None. Raises RuntimeError on query failure."""
     import csv
 
     r = _ps(["schtasks", "/query", "/fo", "CSV", "/nh"])
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"exit {r.returncode}").strip())
     for row in csv.reader(r.stdout.splitlines()):
         if not row:
             continue
@@ -148,7 +162,12 @@ def is_admin():
 def diagnose(home):
     print("=== Hermes Gateway Elevation Diagnosis ===")
     print("Hermes home: %s" % home)
-    pid = find_gateway_pid()
+    try:
+        pid = find_gateway_pid()
+    except RuntimeError as exc:
+        print("FAIL: CIM process query failed: %s" % exc)
+        return 1
+    integ = None
     if not pid:
         print("FAIL: gateway process not found (may not be running, or not gateway_elevated)")
     else:
@@ -158,9 +177,13 @@ def diagnose(home):
             print("-> gateway is elevated (%s); non-elevated desktop client cannot connect (gateway_elevated)." % integ)
         else:
             print("-> gateway is not elevated (%s). If desktop still fails, check other causes." % integ)
-    print("desktop.log gateway_elevated fingerprint: %s" % ("present" if desktop_symptom(home) else "absent"))
-    print()
-    print("To fix: python %s --fix  (requires Administrator terminal; Telegram will pause 10-30s)" % Path(sys.argv[0]).name)
+    print("desktop.log historical gateway_elevated fingerprint: %s" % ("present" if desktop_symptom(home) else "absent"))
+    if integ in ("HIGH", "SYSTEM"):
+        print()
+        print(
+            'To fix: "%s" "%s" --home "%s" --fix  (requires Administrator terminal; Telegram will pause 10-30s)'
+            % (sys.executable, Path(__file__).resolve(), home)
+        )
     return 0
 
 
@@ -168,8 +191,20 @@ def fix(home):
     if not is_admin():
         print("FAIL: --fix requires an Administrator terminal to stop an elevated gateway.")
         return 1
+    try:
+        task = find_gateway_task()
+    except RuntimeError as exc:
+        print("FAIL: schtasks /query failed: %s" % exc)
+        return 1
+    if not task:
+        print("FAIL: gateway scheduled task (Hermes_Gateway_*) not found; reboot manually.")
+        return 1
     hermes_exe = resolve_hermes_exe(home)
-    old_pid = find_gateway_pid()
+    try:
+        old_pid = find_gateway_pid()
+    except RuntimeError as exc:
+        print("FAIL: CIM process query failed: %s" % exc)
+        return 1
     stopped_pid = None
     if old_pid:
         integ = get_integrity(old_pid)
@@ -187,10 +222,6 @@ def fix(home):
             print("Gateway (PID=%s) is not elevated (integrity=%s); skipping stop." % (old_pid, integ))
     else:
         print("Gateway process not found; skipping stop.")
-    task = find_gateway_task()
-    if not task:
-        print("FAIL: gateway scheduled task (Hermes_Gateway_*) not found; reboot manually.")
-        return 1
     print("Restarting gateway via non-elevated scheduled task: %s" % task)
     r = _ps(["schtasks", "/run", "/tn", task])
     print((r.stdout or "").strip() or (r.stderr or "").strip())
@@ -226,7 +257,7 @@ def main(argv=None):
         description="Hermes gateway elevation recovery tool (Windows)",
         usage="%(prog)s [--home PATH] [--fix]",
     )
-    ap.add_argument("--home", help="Hermes home directory (default: $HERMES_HOME or ~/.hermes)")
+    ap.add_argument("--home", help="Hermes home directory (default: $HERMES_HOME, %%LOCALAPPDATA%%\\hermes on Windows, or ~/.hermes)")
     ap.add_argument("--fix", action="store_true", help="Stop elevated gateway and restart via non-elevated task")
     args = ap.parse_args(argv)
     home = resolve_home(args.home)

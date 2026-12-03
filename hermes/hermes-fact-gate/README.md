@@ -19,13 +19,12 @@ hermes-fact-gate/
 
 ## Installation & Configuration
 
-Copy `hermes-fact-gate` into your Hermes plugins directory and enable it in `config.yaml`:
+Copy `hermes-fact-gate` to `$HERMES_HOME/plugins/fact-gate/` (`%LOCALAPPDATA%\hermes\plugins\fact-gate\` on Windows, `~/.hermes/plugins/fact-gate/` on Linux/macOS), run `hermes plugins enable fact-gate` (which adds `fact-gate` to `plugins.enabled`), and configure `settings:` in `config.yaml`:
 
 ```yaml
 plugins:
   entries:
     fact-gate:
-      enabled: true
       settings:
         enforce: true
         preset: "standard"

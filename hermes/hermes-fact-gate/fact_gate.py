@@ -101,7 +101,7 @@ def gate_sha256():
 
 # ---------------------------------------------------------------- patterns
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_TERMINATOR = re.compile(r"[。！？]|[.!?](?=[\"'”’)』」]?\s|$)")
+_TERMINATOR = re.compile(r"[。！？]|[.!?](?=[\"'”’)』」]*(?:\s|$))")
 _ABBREV_TAIL = re.compile(
     r"(?<![A-Za-z])(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Fig|No|Inc|Ltd|Co|Dept|approx|al|cf)\.$"
     r"|(?<![A-Za-z])(?:e\.g|i\.e|U\.S|U\.K|a\.m|p\.m|Ph\.D|M\.D)\.$",
@@ -113,10 +113,10 @@ _NEWLINE = re.compile(r"[\r\n]")
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]")
 _URL_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
 _PATH_TOKEN = re.compile(r"(?:[A-Za-z]:)?(?:[A-Za-z0-9._-]+)?(?:[/\\][A-Za-z0-9._-]+)+")
-_IDENT_TOKEN = re.compile(r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+(?:\.[A-Za-z0-9_]+)*\b|\b[A-Za-z0-9]+(?:\.[A-Za-z0-9_]+){2,}\b")
+_IDENT_TOKEN = re.compile(r"\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+(?:\.[A-Za-z0-9_]+)*\b|\b[A-Za-z0-9]+(?:\.[A-Za-z0-9_]+){2,}\b", re.ASCII)
 _WORD = re.compile(r"[A-Za-z][A-Za-z'\-]*")
 
-_QUOTED_SPAN = re.compile(r'"[^"]*"|\'[^\']*\'|`[^`]*`|「[^」]*」|『[^』]*』')
+_QUOTED_SPAN = re.compile(r'"[^"]*"|(?<!\w)\'[^\']*\'(?!\w)|`[^`]*`|「[^」]*」|『[^』]*』')
 _POINTER_ALLOWED = re.compile(r"^\s*See:\s+(\S+?\.md)[)）\]\.。;；,，]?\s*$")
 
 _QUESTION_PARTICLE = re.compile(r"[嗎吗呢][？?]?[\"'”’)』」]?\s*$")
@@ -267,7 +267,7 @@ def _valid_pointer_target(target):
         return False
     if target.startswith(("/", "\\", "~")):
         return False
-    if re.match(r"^[A-Za-z]:", target):
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
         return False
     if "\\" in target or any(ch.isspace() for ch in target):
         return False
@@ -350,7 +350,7 @@ def _content_rules(content, item, rep):
     rep.did("R28")
     unquoted = _QUOTED_SPAN.sub(" ", content)
     if cfg["enforce_pointer_format"]:
-        for m in re.finditer(r"See:", unquoted):
+        for m in re.finditer(r"(?<![A-Za-z0-9_])See:", unquoted):
             seg = unquoted[m.start():].splitlines()[0].strip()
             pm = _POINTER_ALLOWED.match(seg)
             if not pm or not _valid_pointer_target(pm.group(1)):
@@ -387,13 +387,13 @@ def _content_rules(content, item, rep):
                 f"SPLIT_SENTENCE: {where}. The record looks like two facts. "
                 "Split it when you can; this rule warns and does not block.")
 
-    # R7 length (weighted integer math; exclude _GLOSS only when body is non-CJK and glosses fit limits)
+    # R7 length (weighted integer math; exclude CJK _GLOSS only when body is non-CJK and glosses fit limits)
     rep.did("R7")
     max_cjk = cfg["max_cjk"]
     max_words = cfg["max_words"]
     if not bare_cjk and gloss_ok:
         cjk = 0
-        words = _count_words(bare)
+        words = _count_words(content)
     else:
         cjk = len(_CJK.findall(content))
         words = _count_words(content)

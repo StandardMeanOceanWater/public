@@ -21,7 +21,7 @@ Diagnoses and recovers from `gateway_elevated` (gateway running at `HIGH`/`SYSTE
 python -B zorik.py [--home PATH] [--fix]
 ```
 
-- Resolves Hermes home via `--home` -> `HERMES_HOME` -> `~/.hermes`.
+- Resolves Hermes home via `--home` -> `HERMES_HOME` -> `%LOCALAPPDATA%\hermes` (on Windows) or `~/.hermes`.
 - Read-only by default; `--fix` requires an Administrator terminal and returns `0` only when the restarted gateway is confirmed at `MEDIUM` integrity.
 
 ### 2. `hermes_update_forensics.py` — Update Failure Forensics
@@ -86,7 +86,9 @@ python -B check_doc_paths.py <md> [--root DIR] [--only ABCDEF] [--json OUT]
 Copy `skills/windows-troubleshooting/SKILL.md` into your Hermes skills directory:
 
 ```powershell
-Copy-Item -Recurse skills\windows-troubleshooting $env:USERPROFILE\.hermes\skills\
+$hermesHome = python -B -c "from zorik import resolve_home; print(resolve_home())"
+New-Item -ItemType Directory -Force -Path (Join-Path $hermesHome 'skills') | Out-Null
+Copy-Item -Recurse skills\windows-troubleshooting (Join-Path $hermesHome 'skills')
 ```
 
 ## Boundaries

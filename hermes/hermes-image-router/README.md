@@ -6,7 +6,7 @@ Modality- and CJK-text-aware image generation router (`image-router` v2.0.0) for
 
 ## Installation
 
-Copy or link this directory to `$HERMES_HOME/plugins/image_gen/image-router/` (typically `~/.hermes/plugins/image_gen/image-router/`), and set `image_gen.provider: image-router` in `config.yaml`:
+Copy or link this directory to `$HERMES_HOME/plugins/image_gen/image-router/` (`%LOCALAPPDATA%\hermes\plugins\image_gen\image-router\` on Windows, `~/.hermes/plugins/image_gen/image-router/` on Linux/macOS), run `hermes plugins enable image-router` (which adds `image-router` to `plugins.enabled`), and set `image_gen.provider: image-router` in `config.yaml`:
 
 ```yaml
 image_gen:
@@ -14,6 +14,8 @@ image_gen:
 ```
 
 ## Configuration
+
+Configure settings under `plugins.entries.image-router.settings` in `config.yaml` (and optionally set `image_gen.model` or pass `model=` per call to pin a backend):
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -38,6 +40,13 @@ image_gen:
 | **Tier 1 (Auth / Hard Quota)** | `401`, `403`, `400 API_KEY_INVALID`, non-Pollinations `402`, Google `429 free_tier` / `limit: 0` | `auth_cooldown_hours` (default `6.0h`) |
 | **Tier 2 (Rate Limit)** | General `429`, `rate limit`, `too many requests`, Pollinations `402 FREE_LIMIT` (`60s`) | `rate_limit_cooldown_seconds` (default `300s`, `60s` for Pollinations `FREE_LIMIT`) |
 | **Tier 3 (Transient)** | `500`, `502`, `503`, `504`, `TimeoutError`, connection errors | `0s` (never locks `ctx.state`) |
+
+## Privacy, Billing & I2I Notes
+
+- **External Network & Key Guard**: Prompts are sent to external endpoints; `pollinations` encodes the prompt into the `image.pollinations.ai` URL, and `allow_paid_api: false` (default) prevents reading paid API keys (including `POLLINATIONS_API_KEY`).
+- **Scenario C (I2I) Scope**: Image-to-image routing uses `openai-codex` or opted-in edit-capable paid backends; `pollinations` and direct Gemini REST are excluded from Scenario C.
+- **Migration (`v1.0.0` -> `v2.0.0`) & Rollback**: Back up `config.yaml` and `$HERMES_HOME/plugins/image_gen/image-router/` before upgrading; to roll back, restore the previous plugin folder or set `image_gen.provider` back to your prior provider.
+- **Offline Unit Tests**: Run `$env:PYTHONDONTWRITEBYTECODE="1"; python -B -m unittest tests/image-router/test_image_router.py`.
 
 ## License
 

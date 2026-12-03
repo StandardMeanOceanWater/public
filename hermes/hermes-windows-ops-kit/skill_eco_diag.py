@@ -19,8 +19,18 @@ from pathlib import Path
 EXCLUDE_DIRS = (".curator_backups", ".removed_skills", ".hub")
 
 
+def _default_hermes_home():
+    """Return platform default Hermes home (%LOCALAPPDATA%\\hermes on Windows, ~/.hermes otherwise)."""
+    suffix = os.environ.get("HERMES_DATA_DIR_SUFFIX", "")
+    if sys.platform == "win32":
+        local_appdata = os.environ.get("LOCALAPPDATA", "").strip()
+        base = Path(local_appdata) if local_appdata else Path.home() / "AppData" / "Local"
+        return base / ("hermes" + suffix)
+    return Path.home() / (".hermes" + suffix)
+
+
 def resolve_skills_dir(skills_dir=None, home=None):
-    """Resolve skills directory: --skills-dir -> --home/skills -> HERMES_HOME/skills -> ~/.hermes/skills."""
+    """Resolve skills directory: --skills-dir -> --home/skills -> HERMES_HOME/skills -> %LOCALAPPDATA%\\hermes\\skills (win32) or ~/.hermes/skills."""
     if skills_dir:
         return Path(skills_dir).expanduser().resolve()
     if home:
@@ -28,7 +38,7 @@ def resolve_skills_dir(skills_dir=None, home=None):
     env_home = os.environ.get("HERMES_HOME", "").strip()
     if env_home:
         return (Path(env_home).expanduser() / "skills").resolve()
-    return (Path.home() / ".hermes" / "skills").resolve()
+    return (_default_hermes_home() / "skills").resolve()
 
 
 def diagnose_skills(skills_dir: Path) -> dict:

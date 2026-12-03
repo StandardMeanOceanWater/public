@@ -11,13 +11,12 @@
 
 ## 設定方式（`config.yaml`）
 
-在 Hermes 設定檔中可調整以下選項：
+將 `hermes-fact-gate` 複製到 `$HERMES_HOME/plugins/fact-gate/`（Windows 為 `%LOCALAPPDATA%\hermes\plugins\fact-gate\`，Linux/macOS 為 `~/.hermes/plugins/fact-gate/`），執行 `hermes plugins enable fact-gate`（會將 `fact-gate` 加入 `plugins.enabled`），並在 Hermes 設定檔中調整 `settings:`：
 
 ```yaml
 plugins:
   entries:
     fact-gate:
-      enabled: true
       settings:
         enforce: true
         preset: "standard"

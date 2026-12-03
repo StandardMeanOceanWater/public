@@ -161,7 +161,7 @@ _ROUTER_BACKEND_NAMES = frozenset(
     {"auto", "pollinations", "openai-codex", "gemini", "openrouter", "openai", "fal", "gemini-media", "gemini-image"}
 )
 _POLLINATIONS_BASE = "https://image.pollinations.ai/prompt/"
-_GEMINI_REST_URL = "https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict"
+_GEMINI_REST_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
 _CODEX_AUTH_HINT = "Run `hermes auth add openai-codex` to enable free/subscription OAuth image generation and editing."
 
 
@@ -307,29 +307,40 @@ class ImageRouterProvider(ImageGenProvider):
             "rate_limit_cooldown_seconds": float(rate_secs),
         }
 
-    def _get_breakers(self) -> Dict[str, Dict[str, Any]]:
+    def _get_breaker(self, backend: str) -> Optional[Dict[str, Any]]:
         if self.ctx is None:
-            return {}
+            return None
         state = getattr(self.ctx, "state", None)
-        if not isinstance(state, dict):
-            return {}
-        breakers = state.get("breakers")
-        if not isinstance(breakers, dict):
-            breakers = {}
-            state["breakers"] = breakers
-        return breakers
+        if state is None:
+            return None
+        key = f"breaker_{backend}"
+        if hasattr(state, "get"):
+            entry = state.get(key)
+            if isinstance(entry, dict):
+                return dict(entry)
+            legacy = state.get("breakers")
+            if isinstance(legacy, dict) and isinstance(legacy.get(backend), dict):
+                return dict(legacy[backend])
+        return None
+
+    def _save_breaker(self, backend: str, entry: Dict[str, Any]) -> None:
+        if self.ctx is None:
+            return
+        state = getattr(self.ctx, "state", None)
+        if state is None:
+            return
+        key = f"breaker_{backend}"
+        if hasattr(state, "set"):
+            state.set(key, entry)
+        elif isinstance(state, dict):
+            state[key] = entry
 
     def _is_tripped(self, backend: str) -> bool:
-        breakers = self._get_breakers()
-        entry = breakers.get(backend)
+        entry = self._get_breaker(backend)
         if not isinstance(entry, dict):
             return False
         until = self._parse_float(entry.get("until", 0.0), 0.0)
-        now = self._clock()
-        if now < until:
-            return True
-        breakers.pop(backend, None)
-        return False
+        return self._clock() < until
 
     def _record_failure(self, backend: str, message: str, status_code: Optional[int], settings: Dict[str, Any]) -> None:
         tier, override_secs = _classify_failure(backend, message, status_code)
@@ -340,12 +351,11 @@ class ImageRouterProvider(ImageGenProvider):
             cooldown = settings["auth_cooldown_seconds"] if tier == 1 else settings["rate_limit_cooldown_seconds"]
         if cooldown <= 0:
             return
-        breakers = self._get_breakers()
-        breakers[backend] = {
+        self._save_breaker(backend, {
             "tier": tier,
             "until": self._clock() + cooldown,
             "reason": (message or "")[:160],
-        }
+        })
 
     def _discover_registry_providers(self) -> Dict[str, Any]:
         discovered: Dict[str, Any] = {}
@@ -418,12 +428,12 @@ class ImageRouterProvider(ImageGenProvider):
             cleaned.pop("model", None)
         return cleaned
 
-    def _run_pollinations(self, prompt: str, aspect_ratio: str, kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    def _run_pollinations(self, prompt: str, aspect_ratio: str, kwargs: Dict[str, Any], allow_paid: bool = False) -> Dict[str, Any]:
         width, height = _aspect_to_pollinations_dims(aspect_ratio)
         encoded = urllib.parse.quote(prompt, safe="")
         url = f"{_POLLINATIONS_BASE}{encoded}?width={width}&height={height}&nologo=true&model=flux"
         headers = {"User-Agent": "hermes-image-router/2.0.0"}
-        api_key = os.environ.get("POLLINATIONS_API_KEY")
+        api_key = os.environ.get("POLLINATIONS_API_KEY") if allow_paid else None
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         req = urllib.request.Request(url, headers=headers)
@@ -513,7 +523,22 @@ class ImageRouterProvider(ImageGenProvider):
                 aspect_ratio=resolve_aspect_ratio(aspect_ratio),
             )
 
-        payload = json.dumps({"instances": [{"prompt": prompt}], "parameters": {"sampleCount": 1}}).encode("utf-8")
+        gemini_ar_map = {
+            "landscape": "16:9",
+            "portrait": "9:16",
+            "square": "1:1",
+            "16:9": "16:9",
+            "9:16": "9:16",
+            "1:1": "1:1",
+        }
+        gemini_ar = gemini_ar_map.get(str(aspect_ratio or "").strip().lower())
+        gen_cfg: Dict[str, Any] = {"responseModalities": ["IMAGE"]}
+        if gemini_ar:
+            gen_cfg["imageConfig"] = {"aspectRatio": gemini_ar}
+        payload = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": gen_cfg,
+        }).encode("utf-8")
         req = urllib.request.Request(
             _GEMINI_REST_URL,
             data=payload,
@@ -523,8 +548,16 @@ class ImageRouterProvider(ImageGenProvider):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            preds = data.get("predictions") or []
-            b64 = preds[0].get("bytesBase64Encoded") if preds else None
+            b64 = None
+            for cand in data.get("candidates") or []:
+                parts = (cand.get("content") or {}).get("parts") or []
+                for part in parts:
+                    inline = part.get("inlineData") or part.get("inline_data") or {}
+                    if inline.get("data"):
+                        b64 = inline["data"]
+                        break
+                if b64:
+                    break
             if not b64:
                 return error_response(
                     error="Gemini returned no image bytes",
@@ -545,7 +578,7 @@ class ImageRouterProvider(ImageGenProvider):
                 out_path = save_b64_image(b64, prefix="gemini")
             return success_response(
                 image=str(out_path),
-                model="imagen-3.0-generate-002",
+                model="gemini-2.5-flash-image",
                 prompt=prompt,
                 aspect_ratio=resolve_aspect_ratio(aspect_ratio),
                 provider="gemini",
@@ -586,7 +619,7 @@ class ImageRouterProvider(ImageGenProvider):
         allow_paid: bool,
     ) -> Dict[str, Any]:
         if backend == "pollinations":
-            return self._run_pollinations(prompt, aspect_ratio, kwargs)
+            return self._run_pollinations(prompt, aspect_ratio, kwargs, allow_paid)
         if backend == "gemini" and "gemini" not in registry:
             return self._run_gemini_rest(prompt, aspect_ratio, kwargs, allow_paid)
         prov = registry.get(backend)
@@ -628,6 +661,12 @@ class ImageRouterProvider(ImageGenProvider):
                 refs.extend(item)
         allow_paid = settings["allow_paid_api"]
         has_codex = "openai-codex" in registry
+        explicit_model = str(kwargs.get("model") or "").strip().lower()
+
+        def _promote_explicit(cands: List[str]) -> List[str]:
+            if explicit_model and explicit_model != "auto" and explicit_model in cands and not self._is_tripped(explicit_model):
+                return [explicit_model] + [c for c in cands if c != explicit_model]
+            return cands
 
         # Scenario C: Image-to-Image (never degrade to keyless pollinations)
         if refs:
@@ -635,6 +674,7 @@ class ImageRouterProvider(ImageGenProvider):
             if has_codex:
                 candidates.append("openai-codex")
             candidates.extend(self._eligible_paid_backends(registry, allow_paid, require_i2i=True))
+            candidates = _promote_explicit(candidates)
 
             if not candidates:
                 return error_response(
@@ -642,13 +682,25 @@ class ImageRouterProvider(ImageGenProvider):
                     error_type="modality_unsupported",
                     provider=self.name,
                 )
+            seen_refs = set(normalize_reference_images(image_url) or [])
+            merged_refs: List[str] = []
+            for item in (
+                normalize_reference_images(reference_image_urls),
+                normalize_reference_images(kwargs.get("reference_images")),
+            ):
+                if item:
+                    for u in item:
+                        if u not in seen_refs:
+                            seen_refs.add(u)
+                            merged_refs.append(u)
+            forwarded_kwargs = {k: v for k, v in kwargs.items() if k != "reference_images"}
             return self._execute_chain(
                 candidates,
                 prompt,
                 aspect_ratio,
                 image_url,
-                reference_image_urls,
-                kwargs,
+                merged_refs or None,
+                forwarded_kwargs,
                 registry,
                 settings,
                 scenario="C",
@@ -656,7 +708,6 @@ class ImageRouterProvider(ImageGenProvider):
                 empty_error_type="provider_error",
             )
 
-        explicit_model = str(kwargs.get("model") or "").strip().lower()
         prefer_pollinations = explicit_model == "pollinations" and not self._is_tripped("pollinations")
 
         # Scenario B: CJK text rendering
@@ -669,6 +720,7 @@ class ImageRouterProvider(ImageGenProvider):
             candidates.extend(self._eligible_paid_backends(registry, allow_paid, require_i2i=False))
             if not prefer_pollinations:
                 candidates.append("pollinations")
+            candidates = _promote_explicit(candidates)
             return self._execute_chain(
                 candidates,
                 prompt,
@@ -691,6 +743,7 @@ class ImageRouterProvider(ImageGenProvider):
             candidates = (["openai-codex"] if has_codex else []) + paid + ["pollinations"]
         else:
             candidates = ["pollinations"] + (["openai-codex"] if has_codex else []) + paid
+        candidates = _promote_explicit(candidates)
 
         return self._execute_chain(
             candidates,

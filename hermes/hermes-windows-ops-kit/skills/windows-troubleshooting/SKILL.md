@@ -76,3 +76,9 @@ integrity) gateway process.
   terminated.
 - **Non-TTY shell hooks**: Backgrounded scripts without a TTY must not prompt for
   interactive input or assume `sys.stdin.isatty()` is `True`.
+
+## 8. Post-Recovery Verification
+
+- Confirm the gateway process is running at `MEDIUM` integrity (`python -B zorik.py`) and no stale `.hermes-update-in-progress` marker remains.
+- Run `python -B skill_eco_diag.py --json` to check consistency between `.usage.json` and the skills directory, and whether `related_skills` points to missing skills.
+- Check `hermes doctor` or a quick `hermes` CLI prompt to confirm normal end-to-end operation before resuming workloads.
