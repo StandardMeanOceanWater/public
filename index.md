@@ -40,8 +40,6 @@ Science and Nature 當期研究文章週報
 # 地球科學日報
 每日地球科學／大氣科學研究速報
 
----
-
 <!-- DAILY:BEGIN -->
 - [2026-12-04](journal/earthscience_daily/20261204_geoscience_daily.html)
 - [2026-12-03](journal/earthscience_daily/20261203_geoscience_daily.html)
