@@ -24,8 +24,6 @@ layout: default
 # 科學期刊報
 Science and Nature 當期研究文章週報
 
----
-
 <!-- WEEKLY:BEGIN -->
 - [2026-12-04](journal/weekly/weekly_journal_2026-12-04.html)
 - [2026-11-27](journal/weekly/weekly_journal_2026-11-27.html)
@@ -34,8 +32,9 @@ Science and Nature 當期研究文章週報
 [全部週報（27 期）→](journal/weekly/)
 <!-- WEEKLY:END -->
 
-每週四更新，由 HERMES 自動生成， JIN 維護。
+每週五更新，由 HERMES 自動生成， JIN 維護。
 ---
+
 
 # 地球科學日報
 每日地球科學／大氣科學研究速報
@@ -50,6 +49,6 @@ Science and Nature 當期研究文章週報
 [全部日報（23 期）→](journal/earthscience_daily/)
 <!-- DAILY:END -->
 
-每日更新，由 HERMES 自動生成， JIN 維護。
+每日早上六點更新，由 HERMES 自動生成， JIN 維護。
 ---
-以上，MIT授權。
+以上，MIT授權。Copyright (c)2026 JIN。
