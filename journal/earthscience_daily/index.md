@@ -4,13 +4,13 @@ layout: default
 
 # 地球科學日報 — 全部日報
 
-每日地球科學／大氣科學研究速報。共 **22** 期（新到舊，按年月摺疊）。
+每日地球科學／大氣科學研究速報。共 **23** 期（新到舊，按年月摺疊）。
 
 [← 回首頁](../../)
 
 ## 2026 年
 
-<details><summary>2026 年 12 月（3 期）</summary><ul><li><a href="20261203_geoscience_daily.html">2026-12-03</a></li><li><a href="20261202_geoscience_daily.html">2026-12-02</a></li><li><a href="20261201_geoscience_daily.html">2026-12-01</a></li></ul></details>
+<details><summary>2026 年 12 月（4 期）</summary><ul><li><a href="20261204_geoscience_daily.html">2026-12-04</a></li><li><a href="20261203_geoscience_daily.html">2026-12-03</a></li><li><a href="20261202_geoscience_daily.html">2026-12-02</a></li><li><a href="20261201_geoscience_daily.html">2026-12-01</a></li></ul></details>
 
 <details><summary>2026 年 11 月（17 期）</summary><ul><li><a href="20261128_geoscience_daily.html">2026-11-28</a></li><li><a href="20261127_geoscience_daily.html">2026-11-27</a></li><li><a href="20261126_geoscience_daily.html">2026-11-26</a></li><li><a href="20261125_geoscience_daily.html">2026-11-25</a></li><li><a href="20261121_geoscience_daily.html">2026-11-21</a></li><li><a href="20261120_geoscience_daily.html">2026-11-20</a></li><li><a href="20261119_geoscience_daily.html">2026-11-19</a></li><li><a href="20261118_geoscience_daily.html">2026-11-18</a></li><li><a href="20261114_geoscience_daily.html">2026-11-14</a></li><li><a href="20261112_geoscience_daily.html">2026-11-12</a></li><li><a href="20261111_geoscience_daily.html">2026-11-11</a></li><li><a href="20261110_geoscience_daily.html">2026-11-10</a></li><li><a href="20261107_geoscience_daily.html">2026-11-07</a></li><li><a href="20261106_geoscience_daily.html">2026-11-06</a></li><li><a href="20261105_geoscience_daily.html">2026-11-05</a></li><li><a href="20261104_geoscience_daily.html">2026-11-04</a></li><li><a href="20261103_geoscience_daily.html">2026-11-03</a></li></ul></details>
 
