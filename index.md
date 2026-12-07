@@ -41,11 +41,11 @@ Science and Nature 當期研究文章週報
 每日地球科學／大氣科學研究速報
 
 <!-- DAILY:BEGIN -->
+- [2026-12-07](journal/earthscience_daily/20261207_geoscience_daily.html)
 - [2026-12-05](journal/earthscience_daily/20261205_geoscience_daily.html)
 - [2026-12-04](journal/earthscience_daily/20261204_geoscience_daily.html)
-- [2026-12-03](journal/earthscience_daily/20261203_geoscience_daily.html)
 
-[全部日報（24 期）→](journal/earthscience_daily/)
+[全部日報（25 期）→](journal/earthscience_daily/)
 <!-- DAILY:END -->
 
 每日早上六點更新，由 HERMES 自動生成， JIN 維護。
