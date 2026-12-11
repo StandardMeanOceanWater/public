@@ -4,13 +4,13 @@ layout: default
 
 # 科學期刊報 — 全部週報
 
-Science and Nature 當期研究文章週報。共 **27** 期（新到舊）。
+Science and Nature 當期研究文章週報。共 **28** 期（新到舊）。
 
 [← 回首頁](../../)
 
 ## 2026 年
 
-<details><summary>2026 年 12 月（1 期）</summary><ul><li><a href="weekly_journal_2026-12-04.html">2026-12-04</a></li></ul></details>
+<details><summary>2026 年 12 月（2 期）</summary><ul><li><a href="weekly_journal_2026-12-11.html">2026-12-11</a></li><li><a href="weekly_journal_2026-12-04.html">2026-12-04</a></li></ul></details>
 
 <details><summary>2026 年 11 月（4 期）</summary><ul><li><a href="weekly_journal_2026-11-27.html">2026-11-27</a></li><li><a href="weekly_journal_2026-11-20.html">2026-11-20</a></li><li><a href="weekly_journal_2026-11-13.html">2026-11-13</a></li><li><a href="weekly_journal_2026-11-06.html">2026-11-06</a></li></ul></details>
 
