@@ -25,11 +25,11 @@ layout: default
 Science and Nature 當期研究文章週報
 
 <!-- WEEKLY:BEGIN -->
+- [2026-12-11](journal/weekly/weekly_journal_2026-12-11.html)
 - [2026-12-04](journal/weekly/weekly_journal_2026-12-04.html)
 - [2026-11-27](journal/weekly/weekly_journal_2026-11-27.html)
-- [2026-11-20](journal/weekly/weekly_journal_2026-11-20.html)
 
-[全部週報（27 期）→](journal/weekly/)
+[全部週報（28 期）→](journal/weekly/)
 <!-- WEEKLY:END -->
 
 每週五更新，由 HERMES 自動生成， JIN 維護。
