@@ -48,6 +48,9 @@ button{cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
 :focus-visible{outline:2px solid var(--star);outline-offset:2px}
 .msg{margin:8px 0 0;font-size:14px;color:var(--dim)}
+footer{max-width:1080px;margin:24px auto 0!important}
+footer p{margin:0 0 8px}
+footer a{color:inherit}
 .msg.err{color:var(--star)}
 </style>
 </head>
@@ -85,6 +88,10 @@ button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--in
     </fieldset>
   </div>
 </main>
+<footer class="msg">
+  <p lang="en">Adapted from Polarisfinder 1.4 by Optique-Unterlinden with OPUS 5.6<br>Redrawn for school-use polar alignment scopes</p>
+  <p>© 2026 Jin Lin · <a href="https://github.com/StandardMeanOceanWater/public/blob/main/LICENSE">MIT License</a>。授權範圍只限本頁重寫的程式與重畫的圖；原作 PolarisFinder 1.4（Remi Petitdemange／Optique Unterlinden）的權利屬原作者，本頁未收錄原作的檔案與圖形。</p>
+</footer>
 <script>
 'use strict';
 /* ---------- 天文計算：純函式，不碰畫面 ---------- */
