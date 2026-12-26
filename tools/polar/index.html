@@ -63,13 +63,15 @@ button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--in
       <div class="row"><button id="gps">抓裝置座標</button></div>
       <p class="msg" id="locMsg" role="status"></p>
     </fieldset>
-    <fieldset><legend>視野</legend>
+    <fieldset><legend>極軸鏡</legend>
+      <div class="row"><span>刻度</span><select id="scope" aria-label="極軸鏡刻度"><option value="tak">高橋 EM-11（2000–2030）</option><option value="vix">Vixen GP2（2005–2025）</option><option value="sky">Sky-Watcher EQ3（2012–2032）</option><option value="gen">通用（2025–2045）</option></select></div>
+      <p class="msg" id="how"></p>
+      <p class="msg err" id="noS" hidden>這個刻度沒有畫南天的圈，只標出星的方向。</p>
       <div class="row"><button data-view="inv">倒像（極軸鏡）</button><button data-view="up">正像（肉眼）</button></div>
       <div class="row"><button id="refr">折射修正</button></div>
       <p class="msg err" id="below" hidden>目標星目前在地平線下。</p>
-      <p class="msg">把極星對到實心點。空心圈是沒有大氣時的位置，對照年環用。</p>
-      <p class="msg">同心圓是 2025–2045 年極星離天極的距離，每 5 年一圈。極星每年會繞著平均位置擺動約 0.4′，冬天看起來會提早一兩年。</p>
-      <p class="msg">使用前先調平赤道儀，並讓極軸鏡刻度的子午線垂直。</p>
+      <p class="msg">把極星對到實心點。空心圈是沒有大氣時的位置。「相當年環」是實心點到中心的距離換算成的年份，可以拿來跟鏡裡的圈對。</p>
+      <p class="msg">使用前先調平赤道儀，並讓極軸鏡刻度的子午線垂直（Vixen 改用日期與時間環轉到定位）。</p>
     </fieldset>
   </div>
 </main>
@@ -139,12 +141,26 @@ const Polar = (() => {
 /* ---------- 畫面 ---------- */
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(2, '0');
 const hm = h => { const t = Math.floor(Polar.mod(h, 24) * 60 + 1e-9); return `${pad(Math.floor(t / 60))}h ${pad(t % 60)}m`; };
-const KEY = 'polar-dial-v1', DEF = {lat: 25 + 2 / 60, lon: 121 + 31 / 60, set: false, viewN: 'inv', viewS: 'up', refr: true, elev: 0};
+const KEY = 'polar-dial-v1', DEF = {lat: 25 + 2 / 60, lon: 121 + 31 / 60, set: false, viewN: 'inv', viewS: 'up', refr: true, elev: 0, scope: 'tak'};
+// 刻度比例（每角分幾個畫面單位）由 Polar Scope Align Pro 截圖量得，2026-12-26；圈的半徑由歲差計算
+const SCOPES = {
+  tak: {k: 4.84, how: '三圈由外到內是 2000、2015、2030。外側兩圈虛線是南極座 σ 的 2000 與 2030（實機的南天刻度可能不同）。'},
+  vix: {k: 3.66, how: '先用日期與時間環把刻度轉到定位，再把北極星放進斜線旁的年份格。格子每格 5 年，從 2005 到 2025。'},
+  sky: {k: 5.43, how: '三圈由外到內是 2012、2020、2028。十字線上的短線每 4 年一條，從 2012 到 2032。'},
+  gen: {k: 4.84, how: '同心圓從 2025 到 2045，每 5 年一圈。'}
+};
+const meanPd = (hem, y) => Polar.place(hem, Date.UTC(y, 0, 1), true).pd;
+// 距離 → 相當年環（平均離極距等於此值的年份）
+function ringYear(hem, d) {
+  let a = 1900, c = 2095;
+  for (let i = 0; i < 30; i++) { const m = (a + c) / 2, v = Polar.place(hem, Date.UTC(2000, 0, 1) + (m - 2000) * 31557600000, true).pd; (hem === 'N' ? v > d : v < d) ? a = m : c = m; }
+  return a;
+}
 const okNum = (v, m) => typeof v === 'number' && Math.abs(v) <= m;
 function load() {
   try {
     const o = {...DEF, ...JSON.parse(localStorage.getItem(KEY))};
-    return okNum(o.lat, 90) && okNum(o.lon, 180) && okNum(o.elev, 9000) ? o : {...DEF};
+    return okNum(o.lat, 90) && okNum(o.lon, 180) && okNum(o.elev, 9000) && SCOPES[o.scope] ? o : {...DEF};
   } catch { return {...DEF}; }
 }
 const st = load(); let live = true, custom = Date.now();
@@ -152,22 +168,51 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const say = (t, err) => { $('locMsg').textContent = t; $('locMsg').className = 'msg' + (err ? ' err' : ''); };
 
 function draw(r) {
-  const view = st['view' + r.hem], R = 290, k = Math.min(r.hem === 'N' ? 7 : 3.5, 280 / (r.pd + r.up)), o = [];
+  const view = st['view' + r.hem], id = st.scope, N = r.hem === 'N', o = [];
+  const k = Math.min(SCOPES[id].k, (id === 'gen' ? 280 : 340) / (r.pd + r.up));
   const at = (ha, rad) => { const p = Polar.dir(ha, r.hem, view); return [(p.x * rad).toFixed(1), (-p.up * rad).toFixed(1)]; };
-  const line = (a, b, w, c = 'var(--ink)') => o.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}"/>`);
-  o.push(`<circle r="${R}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`);
-  for (let i = 0; i < 144; i++) line(at(i / 6, R), at(i / 6, R + (i % 6 ? 7 : 15)), i % 6 ? 1 : 2);
-  for (let h = 0; h < 24; h += 3) { const p = at(h, R + 34); o.push(`<text x="${p[0]}" y="${p[1]}">${pad(h)}</text>`); }
-  line([-R, 0], [R, 0], 1, 'var(--dim)'); line([0, -R], [0, R], 1, 'var(--dim)');
-  const years = [2025, 2030, 2035, 2040, 2045];
-  const q = Polar.dir(r.ha + 3, r.hem, view), sx = q.x < 0 ? -1 : 1, sy = q.up < 0 ? 1 : -1; // 年份標在離星較遠的象限
-  years.forEach((y, i) => {
-    const rad = Polar.place(r.hem, Date.UTC(y, 0, 1), true).pd * k, a = Math.PI / 4;
-    o.push(`<circle r="${rad.toFixed(1)}" fill="none" stroke="var(--dim)" stroke-width="1.2"/>`);
-    if (i % 4) return; // 只標頭尾兩圈：外圈標在外側，內圈標在內側
-    const lr = rad + ((i === 0) === (r.hem === 'N') ? 13 : -15);
-    o.push(`<text class="yr" x="${(sx * lr * Math.cos(a)).toFixed(1)}" y="${(sy * lr * Math.sin(a)).toFixed(1)}">${y}</text>`);
-  });
+  const line = (a, b, w = 1.5, c = 'var(--ink)') => o.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}"/>`);
+  const ring = (rad, dash) => o.push(`<circle class="ring" r="${rad.toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.5"${dash ? ' stroke-dasharray="4 7"' : ''}/>`);
+  const text = (p, t, c) => o.push(`<text${c ? ` class="${c}"` : ''} x="${p[0]}" y="${p[1]}">${t}</text>`);
+  const ticks = (n, rad, sm, lg, every) => { for (let i = 0; i < n; i++) line(at(i * 24 / n, rad), at(i * 24 / n, rad + (i % every ? sm : lg)), i % every ? 1 : 2); };
+  const cross = len => [0, 6, 12, 18].forEach(h => line([0, 0], at(h, len), 1));
+  const rad = y => meanPd(r.hem, y) * k;
+  if (id === 'tak') {
+    const n = y => meanPd('N', y) * k, s = y => meanPd('S', y) * k;
+    [2000, 2015, 2030].forEach(y => ring(n(y)));
+    ticks(72, n(2000), 8, 19, 3); ticks(72, n(2030), -9, -20, 3); cross(250);
+    for (let h = 0; h < 24; h += 3) text(at(h, 266), pad(h));
+    ring(s(2000), 1); ring(s(2030), 1);
+    text(at(11.1, n(2000) + 24), 2000, 'yr'); text(at(10.9, n(2030) - 32), 2030, 'yr');
+  } else if (id === 'sky') {
+    const n = y => meanPd('N', y) * k;
+    [2012, 2020, 2028].forEach(y => ring(n(y)));
+    ticks(72, n(2012), 9, 20, 6); ticks(72, n(2028), -9, -20, 6); cross(262);
+    [0, 6, 12, 18].forEach(h => [2012, 2016, 2020, 2024, 2028, 2032].forEach(y => {
+      const a = at(h, n(y)), t = at(h + 6, 9); line([+a[0] - +t[0], +a[1] - +t[1]], [+a[0] + +t[0], +a[1] + +t[1]], 1); }));
+    [[12, 0], [6, 3], [0, 6], [18, 9]].forEach(([h, t]) => text(at(h, 284), t));
+    text(at(10.9, n(2012) + 32), 2012, 'yr'); text(at(10.7, n(2028) - 34), 2028, 'yr');
+  } else if (id === 'vix') {
+    ring(300); ticks(144, 300, 8, 16, 6);
+    for (let h = 0; h < 24; h += 3) text(at(h + 12, 332), h);
+    if (N) { // 年份格＝各年平均位置，隨恆星時一起轉
+      const pt = y => { const q = Polar.place('N', Date.UTC(y, 0, 1), true); return at(r.lst - q.ra, q.pd * k).map(Number); };
+      const A = pt(2005), B = pt(2025), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      let nx = (B[1] - A[1]) / L, ny = -(B[0] - A[0]) / L;
+      const off = (p, d) => [p[0] + nx * d, p[1] + ny * d], m = Math.hypot(...A), u = [A[0] / m, A[1] / m];
+      line([0, 0], A, 1); line(A, [u[0] * (m + 44), u[1] * (m + 44)], 1);
+      line([0, 0], [-u[0] * 40, -u[1] * 40], 1); line([-u[1] * 70, u[0] * 70], [u[1] * 70, -u[0] * 70], 1);
+      [1, -1].forEach(z => { line(off(A, z * 7), off(B, z * 7), 1);
+        [2005, 2010, 2015, 2020, 2025].forEach(y => line(off(pt(y), z * 7), off(pt(y), z * 24), 1)); });
+      const lab = (p, e, t) => text([p[0] + nx * 40 + (p[0] - (A[0] + B[0]) / 2) * e, p[1] + ny * 40 + (p[1] - (A[1] + B[1]) / 2) * e], t, 'yr');
+      lab(A, 1.2, 2005); lab(B, 1.2, 2025);
+    }
+  } else {
+    ring(290); ticks(144, 290, 7, 15, 6); cross(290);
+    for (let h = 0; h < 24; h += 3) text(at(h, 324), pad(h));
+    [2025, 2030, 2035, 2040, 2045].forEach(y => ring(rad(y)));
+    text(at(r.ha + 9, rad(2025) + (N ? 26 : -30)), 2025, 'yr'); text(at(r.ha + 9, rad(2045) + (N ? -30 : 26)), 2045, 'yr');
+  }
   const g = at(r.ha, r.pd * k), s = [(r.x * k).toFixed(1), (-r.y * k).toFixed(1)];
   o.push(`<line x1="0" y1="0" x2="${s[0]}" y2="${s[1]}" stroke="var(--star)" stroke-width="1.5" stroke-dasharray="7 6"/>`);
   if (r.up) o.push(`<circle id="geo" cx="${g[0]}" cy="${g[1]}" r="7" fill="none" stroke="var(--star)" stroke-width="1.5"/>`);
@@ -181,10 +226,11 @@ function tick() {
   // 視野中的位置（角分，x 向右、y 向上）；倒像時「抬高」會變成往下
   r.up = st.refr ? rf.up : 0; r.x = p.x * r.pd; r.y = p.up * r.pd + (view === 'inv' ? -r.up : r.up);
   const c = Math.floor(Polar.mod(Math.atan2(r.x, r.y) / Math.PI * 360, 720) + 1e-9), ch = Math.floor(c / 60) || 12;
-  $('read').innerHTML = [['時角', hm(r.ha), 1], ['鐘面方向', `${ch}:${pad(c % 60)}`, 1], ['目標星', r.name], ['離天極', r.pd.toFixed(1) + '′'], ['折射抬高', st.refr ? rf.up.toFixed(1) + '′' : '未修正'],
+  $('read').innerHTML = [['時角', hm(r.ha), 1], ['鐘面方向', `${ch}:${pad(c % 60)}`, 1], ['目標星', r.name], ['離天極', r.pd.toFixed(1) + '′'], ['相當年環', ringYear(r.hem, Math.hypot(r.x, r.y)).toFixed(1)], ['折射抬高', st.refr ? rf.up.toFixed(1) + '′' : '未修正'],
     ['地方恆星時', hm(r.lst)], ['世界時', `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}`]]
     .map(([a, b, big]) => `<dt${big ? ' class="big-l"' : ''}>${a}</dt><dd${big ? ' class="big"' : ''}>${b}</dd>`).join('');
   draw(r);
+  $('how').textContent = SCOPES[st.scope].how; $('noS').hidden = r.hem === 'N' || st.scope === 'tak' || st.scope === 'gen';
   $('refr').setAttribute('aria-pressed', st.refr); $('below').hidden = rf.alt >= 0;
   $('live').setAttribute('aria-pressed', live);
   if (live) $('when').value = localISO(d);
@@ -228,6 +274,8 @@ $('refr').onclick = () => { st.refr = !st.refr; save(); tick(); };
 $('live').onclick = () => { live = true; tick(); };
 $('when').addEventListener('input', e => { const t = new Date(e.target.value).getTime(); if (!isNaN(t)) { live = false; custom = t; tick(); } });
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { st['view' + (st.lat < 0 ? 'S' : 'N')] = b.dataset.view; save(); tick(); });
+$('scope').value = st.scope;
+$('scope').onchange = e => { st.scope = e.target.value; save(); tick(); };
 fill(); tick();
 st.manual ? say('使用手動輸入的地點。要換成現在位置，請按「抓裝置座標」。') : locate();
 if (location.protocol === 'https:' || location.hostname === 'localhost') {
