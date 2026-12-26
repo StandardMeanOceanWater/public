@@ -24,6 +24,13 @@ h1{font-size:18px;margin:0}
 svg{width:100%;max-height:88vh;display:block}
 svg text{fill:var(--ink);font-size:25px;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
 svg .yr{font-size:22px;stroke:#000;stroke-width:7px;paint-order:stroke}
+figure{margin:8px 0 0}
+#zoom{border:1px solid var(--line);border-radius:8px;max-height:44vh}
+#zoom line,#zoom circle{vector-effect:non-scaling-stroke}
+#zoom text{display:none}
+#zoom .zl{display:block;font-size:4px;stroke:#000;stroke-width:1.4px;paint-order:stroke}
+#zoom .est{fill:var(--dim)}
+#zoom .dot{r:1.3px}
 .side{display:grid;gap:16px}
 .read{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0;font-variant-numeric:tabular-nums}
 .read dt{color:var(--dim)}.read dd{margin:0;text-align:right}
@@ -46,7 +53,10 @@ button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--in
 </head>
 <body>
 <main>
-  <svg id="dial" viewBox="-350 -350 700 700" role="img" aria-labelledby="dialTitle"><title id="dialTitle">極軸鏡視野</title><g id="g"></g></svg>
+  <div>
+    <svg id="dial" viewBox="-350 -350 700 700" role="img" aria-labelledby="dialTitle"><title id="dialTitle">極軸鏡視野</title><g id="g"></g></svg>
+    <figure><svg id="zoom" role="img" aria-label="星點附近放大"></svg><figcaption class="msg" id="cap"></figcaption></figure>
+  </div>
   <div class="side">
     <div><h1>極星時角盤</h1><p class="msg" id="off" role="status"></p></div>
     <dl class="read" id="read"></dl>
@@ -64,9 +74,9 @@ button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--in
       <p class="msg" id="locMsg" role="status"></p>
     </fieldset>
     <fieldset><legend>極軸鏡</legend>
-      <div class="row"><span>刻度</span><select id="scope" aria-label="極軸鏡刻度"><option value="tak">高橋 EM-11（2000–2030）</option><option value="vix">Vixen GP2（2005–2025）</option><option value="sky">Sky-Watcher EQ3（2012–2032）</option><option value="gen">通用（2025–2045）</option></select></div>
+      <div class="row"><span>刻度</span><select id="scope" aria-label="極軸鏡刻度"><option value="tak">高橋 EM-11</option><option value="vix">Vixen GP2</option><option value="sky">Sky-Watcher EQ3</option><option value="gen">通用</option></select></div>
       <p class="msg" id="how"></p>
-      <p class="msg err" id="noS" hidden>這個刻度沒有畫南天的圈，只標出星的方向。</p>
+      <p class="msg err" id="noS" hidden>這支極軸鏡的刻度沒有畫南天。圈與星的位置是算出來的，鏡片上看不到對應的線。</p>
       <div class="row"><button data-view="inv">倒像（極軸鏡）</button><button data-view="up">正像（肉眼）</button></div>
       <div class="row"><button id="refr">折射修正</button></div>
       <p class="msg err" id="below" hidden>目標星目前在地平線下。</p>
@@ -144,11 +154,12 @@ const hm = h => { const t = Math.floor(Polar.mod(h, 24) * 60 + 1e-9); return `${
 const KEY = 'polar-dial-v1', DEF = {lat: 25 + 2 / 60, lon: 121 + 31 / 60, set: false, viewN: 'inv', viewS: 'up', refr: true, elev: 0, scope: 'tak'};
 // 刻度比例（每角分幾個畫面單位）由 Polar Scope Align Pro 截圖量得，2026-12-26；圈的半徑由歲差計算
 const SCOPES = {
-  tak: {k: 4.84, how: '三圈由外到內是 2000、2015、2030。外側兩圈虛線是南極座 σ 的 2000 與 2030（實機的南天刻度可能不同）。'},
-  vix: {k: 3.66, how: '先用日期與時間環把刻度轉到定位，再把北極星放進斜線旁的年份格。格子每格 5 年，從 2005 到 2025。'},
-  sky: {k: 5.43, how: '三圈由外到內是 2012、2020、2028。十字線上的短線每 4 年一條，從 2012 到 2032。'},
-  gen: {k: 4.84, how: '同心圓從 2025 到 2045，每 5 年一圈。'}
+  tak: {k: 4.84, how: '實線三圈是鏡裡的刻線，由外到內 2000、2015、2030。暗虛線是推算的 2025 與 2035（2030 與刻線重疊）。最外側兩圈虛線是南極座 σ 的 2000 與 2030（實機的南天刻度可能不同）。'},
+  vix: {k: 3.66, how: '先用日期與時間環把刻度轉到定位，再把北極星放到年份格旁的星點位置。實線格是鏡裡的 2005 到 2025，每格 5 年；暗格是推算的 2030 與 2035，鏡裡沒有，請用格距估。'},
+  sky: {k: 5.43, how: '實線三圈是鏡裡的刻線，由外到內 2012、2020、2028。暗虛線是推算的 2025、2030、2035。十字線上的短線每 4 年一條，從 2012 到 2032。'},
+  gen: {k: 4.84, how: '同心圓由外到內是 2025、2030、2035。'}
 };
+const NEW = [2025, 2030, 2035];
 const meanPd = (hem, y) => Polar.place(hem, Date.UTC(y, 0, 1), true).pd;
 // 距離 → 相當年環（平均離極距等於此值的年份）
 function ringYear(hem, d) {
@@ -172,21 +183,25 @@ function draw(r) {
   const k = Math.min(SCOPES[id].k, (id === 'gen' ? 280 : 340) / (r.pd + r.up));
   const at = (ha, rad) => { const p = Polar.dir(ha, r.hem, view); return [(p.x * rad).toFixed(1), (-p.up * rad).toFixed(1)]; };
   const line = (a, b, w = 1.5, c = 'var(--ink)') => o.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}"/>`);
-  const ring = (rad, dash) => o.push(`<circle class="ring" r="${rad.toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.5"${dash ? ' stroke-dasharray="4 7"' : ''}/>`);
+  const ring = (rad, dash, c = 'var(--ink)') => o.push(`<circle class="ring" r="${rad.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.5"${dash ? ' stroke-dasharray="4 7"' : ''}/>`);
   const text = (p, t, c) => o.push(`<text${c ? ` class="${c}"` : ''} x="${p[0]}" y="${p[1]}">${t}</text>`);
   const ticks = (n, rad, sm, lg, every) => { for (let i = 0; i < n; i++) line(at(i * 24 / n, rad), at(i * 24 / n, rad + (i % every ? sm : lg)), i % every ? 1 : 2); };
   const cross = len => [0, 6, 12, 18].forEach(h => line([0, 0], at(h, len), 1));
-  const rad = y => meanPd(r.hem, y) * k;
+  const rad = y => meanPd(r.hem, y) * k, EST = 'var(--dim)', zl = []; // zl：只在放大框出現的年份字
+  // 年份字沿著圈錯開：刻線放星的一側，推算線放另一側
+  const tag = (d, w, y, c) => { const q = at(r.ha, d).map(Number), m = Math.hypot(...q); zl.push([q[0] - q[1] / m * w, q[1] + q[0] / m * w, y, c]); };
+  const newRings = own => NEW.forEach((y, i) => { if (id === 'tak' && N && y === 2030) return; ring(rad(y), !own, own ? 'var(--ink)' : EST); tag(rad(y), 10 + i * 11, y, own ? '' : ' est'); });
+  const etched = ys => ys.forEach((y, i) => { ring(meanPd('N', y) * k); if (N) tag(meanPd('N', y) * k, -10 - i * 11, y, ''); });
   if (id === 'tak') {
     const n = y => meanPd('N', y) * k, s = y => meanPd('S', y) * k;
-    [2000, 2015, 2030].forEach(y => ring(n(y)));
+    newRings(); etched([2030, 2015, 2000]);
     ticks(72, n(2000), 8, 19, 3); ticks(72, n(2030), -9, -20, 3); cross(250);
     for (let h = 0; h < 24; h += 3) text(at(h, 266), pad(h));
     ring(s(2000), 1); ring(s(2030), 1);
     text(at(11.1, n(2000) + 24), 2000, 'yr'); text(at(10.9, n(2030) - 32), 2030, 'yr');
   } else if (id === 'sky') {
     const n = y => meanPd('N', y) * k;
-    [2012, 2020, 2028].forEach(y => ring(n(y)));
+    newRings(); etched([2028, 2020, 2012]);
     ticks(72, n(2012), 9, 20, 6); ticks(72, n(2028), -9, -20, 6); cross(262);
     [0, 6, 12, 18].forEach(h => [2012, 2016, 2020, 2024, 2028, 2032].forEach(y => {
       const a = at(h, n(y)), t = at(h + 6, 9); line([+a[0] - +t[0], +a[1] - +t[1]], [+a[0] + +t[0], +a[1] + +t[1]], 1); }));
@@ -202,22 +217,26 @@ function draw(r) {
       const off = (p, d) => [p[0] + nx * d, p[1] + ny * d], m = Math.hypot(...A), u = [A[0] / m, A[1] / m];
       line([0, 0], A, 1); line(A, [u[0] * (m + 44), u[1] * (m + 44)], 1);
       line([0, 0], [-u[0] * 40, -u[1] * 40], 1); line([-u[1] * 70, u[0] * 70], [u[1] * 70, -u[0] * 70], 1);
-      [1, -1].forEach(z => { line(off(A, z * 7), off(B, z * 7), 1);
-        [2005, 2010, 2015, 2020, 2025].forEach(y => line(off(pt(y), z * 7), off(pt(y), z * 24), 1)); });
+      const C = pt(2035), grid = (P, Q, ys, w, c) => [1, -1].forEach(z => { line(off(P, z * 7), off(Q, z * 7), w, c);
+        ys.forEach(y => line(off(pt(y), z * 7), off(pt(y), z * 24), w, c)); });
+      grid(B, C, [2030, 2035], 1, EST); grid(A, B, [2005, 2010, 2015, 2020, 2025], 1.5, 'var(--ink)');
+      [1, -1].forEach(z => [2005, 2010, 2015, 2020, ...NEW].forEach(y => { const q = off(pt(y), z * 30); zl.push([q[0], q[1], y, y > 2025 ? ' est' : '', Math.atan(ny / nx) * 180 / Math.PI]); }));
       const lab = (p, e, t) => text([p[0] + nx * 40 + (p[0] - (A[0] + B[0]) / 2) * e, p[1] + ny * 40 + (p[1] - (A[1] + B[1]) / 2) * e], t, 'yr');
-      lab(A, 1.2, 2005); lab(B, 1.2, 2025);
+      lab(A, 1.2, 2005); lab(C, .4, 2035);
     }
   } else {
     ring(290); ticks(144, 290, 7, 15, 6); cross(290);
     for (let h = 0; h < 24; h += 3) text(at(h, 324), pad(h));
-    [2025, 2030, 2035, 2040, 2045].forEach(y => ring(rad(y)));
-    text(at(r.ha + 9, rad(2025) + (N ? 26 : -30)), 2025, 'yr'); text(at(r.ha + 9, rad(2045) + (N ? -30 : 26)), 2045, 'yr');
+    newRings(1);
+    text(at(r.ha + 9, rad(2025) + (N ? 26 : -30)), 2025, 'yr'); text(at(r.ha + 9, rad(2035) + (N ? -30 : 26)), 2035, 'yr');
   }
   const g = at(r.ha, r.pd * k), s = [(r.x * k).toFixed(1), (-r.y * k).toFixed(1)];
   o.push(`<line x1="0" y1="0" x2="${s[0]}" y2="${s[1]}" stroke="var(--star)" stroke-width="1.5" stroke-dasharray="7 6"/>`);
-  if (r.up) o.push(`<circle id="geo" cx="${g[0]}" cy="${g[1]}" r="7" fill="none" stroke="var(--star)" stroke-width="1.5"/>`);
-  o.push(`<circle id="star" cx="${s[0]}" cy="${s[1]}" r="7" fill="var(--star)"/>`);
+  if (r.up) o.push(`<circle class="dot" id="geo" cx="${g[0]}" cy="${g[1]}" r="7" fill="none" stroke="var(--star)" stroke-width="1.5"/>`);
+  o.push(`<circle class="dot" id="star" cx="${s[0]}" cy="${s[1]}" r="7" fill="var(--star)"/>`);
   $('g').innerHTML = o.join('');
+  $('zoom').setAttribute('viewBox', id === 'vix' ? `${s[0] - 57} ${s[1] - 38} 114 76` : `${s[0] - 42} ${s[1] - 28} 84 56`);
+  $('zoom').innerHTML = o.join('').replace(/ id="\w+"/g, '') + zl.map(q => `<text class="zl${q[3]}" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}"${q[4] ? ` transform="rotate(${q[4].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})"` : ''}>${q[2]}</text>`).join('');
 }
 
 function tick() {
@@ -230,6 +249,7 @@ function tick() {
     ['地方恆星時', hm(r.lst)], ['世界時', `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}`]]
     .map(([a, b, big]) => `<dt${big ? ' class="big-l"' : ''}>${a}</dt><dd${big ? ' class="big"' : ''}>${b}</dd>`).join('');
   draw(r);
+  $('cap').textContent = '星點附近放大。' + (st.scope === 'gen' ? '三圈都是推算的年份，不對應任何一支極軸鏡。' : '亮實線是鏡裡看得到的刻線，暗線是推算的年份，鏡裡沒有。');
   $('how').textContent = SCOPES[st.scope].how; $('noS').hidden = r.hem === 'N' || st.scope === 'tak' || st.scope === 'gen';
   $('refr').setAttribute('aria-pressed', st.refr); $('below').hidden = rf.alt >= 0;
   $('live').setAttribute('aria-pressed', live);
