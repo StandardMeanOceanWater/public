@@ -8,6 +8,11 @@ layout: default
 
 ---
 
+# 天文工具
+- [極星時角盤](tools/polar/) — 手機對極軸用，自動抓時間與座標，沒有網路也能開。
+
+---
+
 # 變星測光程式
 - [筆記](https://standardmeanoceanwater.github.io/public/notes/)
 
