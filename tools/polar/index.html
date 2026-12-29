@@ -61,7 +61,7 @@ footer a{color:inherit}
     <figure><svg id="zoom" role="img" aria-label="星點附近放大"></svg><figcaption class="msg" id="cap"></figcaption></figure>
   </div>
   <div class="side">
-    <div><h1>極星時角盤</h1><p class="msg" id="off" role="status"></p></div>
+    <div><h1>極星時角盤</h1><p class="msg" id="off" role="status"></p><p class="msg err" id="a2hs" hidden>上山前請先加到主畫面，之後從圖示打開才能離線使用。iPhone：Safari 分享鍵 →「加入主畫面」。Android：Chrome 右上「⋮」→「加到主畫面」或「安裝應用程式」。</p></div>
     <dl class="read" id="read"></dl>
     <fieldset><legend>時間</legend>
       <div class="row"><button id="live" aria-pressed="true">即時</button>
@@ -73,6 +73,7 @@ footer a{color:inherit}
         <input id="latD" type="number" inputmode="numeric" min="0" max="90" aria-label="緯度，度">°<input id="latM" type="number" inputmode="decimal" min="0" max="59.99" step="any" aria-label="緯度，分">′</div>
       <div class="row"><span>經度</span><select id="ew" aria-label="東西經"><option value="1">東經</option><option value="-1">西經</option></select>
         <input id="lonD" type="number" inputmode="numeric" min="0" max="180" aria-label="經度，度">°<input id="lonM" type="number" inputmode="decimal" min="0" max="59.99" step="any" aria-label="經度，分">′</div>
+      <div class="row"><span>海拔</span><input id="elev" type="number" inputmode="numeric" min="0" max="9000" step="1" aria-label="海拔，公尺">公尺</div>
       <div class="row"><button id="gps">抓裝置座標</button></div>
       <p class="msg" id="locMsg" role="status"></p>
     </fieldset>
@@ -252,7 +253,7 @@ function tick() {
   // 視野中的位置（角分，x 向右、y 向上）；倒像時「抬高」會變成往下
   r.up = st.refr ? rf.up : 0; r.x = p.x * r.pd; r.y = p.up * r.pd + (view === 'inv' ? -r.up : r.up);
   const c = Math.floor(Polar.mod(Math.atan2(r.x, r.y) / Math.PI * 360, 720) + 1e-9), ch = Math.floor(c / 60) || 12;
-  $('read').innerHTML = [['時角', hm(r.ha), 1], ['鐘面方向', `${ch}:${pad(c % 60)}`, 1], ['目標星', r.name], ['離天極', r.pd.toFixed(1) + '′'], ['相當年環', ringYear(r.hem, Math.hypot(r.x, r.y)).toFixed(1)], ['折射抬高', st.refr ? rf.up.toFixed(1) + '′' : '未修正'],
+  $('read').innerHTML = [['時角', hm(r.ha), 1], ['鐘面方向', `${ch}:${pad(c % 60)}`, 1], ['地點', st.set ? (st.manual ? '手動輸入' : '裝置座標') : '未設定（暫用臺北）'], ['目標星', r.name], ['離天極', r.pd.toFixed(1) + '′'], ['相當年環', ringYear(r.hem, Math.hypot(r.x, r.y)).toFixed(1)], ['折射抬高', st.refr ? rf.up.toFixed(1) + '′' : '未修正'],
     ['地方恆星時', hm(r.lst)], ['世界時', `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}`]]
     .map(([a, b, big]) => `<dt${big ? ' class="big-l"' : ''}>${a}</dt><dd${big ? ' class="big"' : ''}>${b}</dd>`).join('');
   draw(r);
@@ -269,7 +270,7 @@ const localISO = d => `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMo
 
 function fill() {
   const put = (v, sg, dg, mn) => { let t = Math.round(Math.abs(v) * 6000) / 100; $(sg).value = v < 0 ? -1 : 1; $(dg).value = Math.floor(t / 60); $(mn).value = +(t % 60).toFixed(2); };
-  put(st.lat, 'ns', 'latD', 'latM'); put(st.lon, 'ew', 'lonD', 'lonM');
+  put(st.lat, 'ns', 'latD', 'latM'); put(st.lon, 'ew', 'lonD', 'lonM'); $('elev').value = Math.round(st.elev);
 }
 function readLoc() {
   const get = (sg, dg, mn, max) => {
@@ -280,13 +281,15 @@ function readLoc() {
   const lat = get('ns', 'latD', 'latM', 90), lon = get('ew', 'lonD', 'lonM', 180);
   if (lat === null) return say('緯度要在 0–90 度、0–59 分之間。盤面仍用上一個有效地點。', 1);
   if (lon === null) return say('經度要在 0–180 度、0–59 分之間。盤面仍用上一個有效地點。', 1);
-  locReq++; Object.assign(st, {lat, lon, elev: 0, set: true, manual: true}); save(); say('使用手動輸入的地點，已存在這台裝置。'); tick();
+  const ev = $('elev').value === '' ? 0 : +$('elev').value;
+  if (!(ev >= 0 && ev <= 9000)) return say('海拔要在 0–9000 公尺之間。盤面仍用上一個有效地點。', 1);
+  locReq++; Object.assign(st, {lat, lon, elev: ev, set: true, manual: true}); save(); say('使用手動輸入的地點，已存在這台裝置。'); tick();
 }
-['ns', 'latD', 'latM', 'ew', 'lonD', 'lonM'].forEach(i => $(i).addEventListener('input', readLoc));
+['ns', 'latD', 'latM', 'ew', 'lonD', 'lonM', 'elev'].forEach(i => $(i).addEventListener('input', readLoc));
 // 每次請求編號；定位途中若改成手動輸入，晚到的定位結果就作廢
 let locReq = 0;
 function locate() {
-  const id = ++locReq, now = st.set ? '目前用上次的地點' : '目前用臺北';
+  const id = ++locReq, now = st.set ? '目前用上次的地點' : '還沒設定地點，盤面暫用臺北，在山上會不準';
   if (!isSecureContext || !navigator.geolocation) return say(`這樣開啟時瀏覽器不提供定位，${now}。請手動輸入經緯度。`, 1);
   say(`正在抓裝置座標，${now}。沒有網路時可能要等一分鐘。`);
   navigator.geolocation.getCurrentPosition(p => {
@@ -309,6 +312,7 @@ if (location.protocol === 'https:' || location.hostname === 'localhost') {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
     .then(() => { $('off').textContent = '已存進這台裝置，沒有網路也能開。'; }, () => { $('off').textContent = '離線功能沒有裝好，請在有網路時重新整理。'; });
 }
+if (!(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) $('a2hs').hidden = false;
 setInterval(() => live && document.activeElement !== $('when') && tick(), 1000);
 </script>
 </body>
